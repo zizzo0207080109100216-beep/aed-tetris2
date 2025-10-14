@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AED×テトリス風ゲーム</title>
+<style>
+  :root{
+    --bg1:#0f172a; /* ダーク背景 */
+    --panel:#0b1220;
+    --cell-bg:#1f2937;
+    --cell-empty:#e6eef8;
+    --accent:#06b6d4;
+    --a-color:#ef4444;
+    --e-color:#22c55e;
+    --d-color:#3b82f6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(180deg,var(--bg1),#071227 140%);
+    font-family: "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+    color:#fff;
+    padding:20px;
+  }
+  .wrap{
+    width: 980px;
+    max-width:98%;
+    display:flex;
+    gap:20px;
+    align-items:flex-start;
+  }
+  .panel{
+    background: linear-gradient(180deg,#071426,#0b1630);
+    border-radius:12px;
+    padding:18px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.6);
+    min-width: 380px;
+  }
+  .left{
+    width: 520px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  h1{
+    font-size:20px;
+    color:var(--accent);
+    text-align:center;
+    margin-bottom:6px;
+  }
+  .subtitle{
+    color:#a8bcd0;
+    font-size:12px;
+    text-align:center;
+    margin-bottom:12px;
+  }
+
+  /* ステータス */
+  .status{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:12px;
+  }
+  .status .score-box{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .score{
+    font-size:28px;
+    font-weight:700;
+    color:var(--accent);
+    line-height:1;
+  }
+  .score-label{
+    font-size:12px;
+    color:#9fb7c7;
+  }
+  .next-box{
+    text-align:center;
+    min-width:84px;
+  }
+  .next-label{ font-size:11px; color:#9fb7c7; margin-bottom:6px; }
+  #nextLetter{
+    width:56px;height:56px;border-radius:8px;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:#f0f9ff;color:#0b1220;font-weight:700;font-size:24px;
+    border:2px solid #93c5fd;
+  }
+
+  .hs-box{
+    display:flex;flex-direction:column;align-items:flex-end;
+  }
+  .hs-label{ font-size:12px; color:#9fb7c7; }
+  .highscore{ font-size:14px; color:#fff; font-weight:700; }
+  /* "科" の字を小さくする指示対応 */
+  .small-chi{ font-size:10px; color:#9fb7c7; margin-left:6px; }
+
+  /* ボード */
+  .board{
+    width: calc(10 * 44px + 9 * 4px);
+    background: linear-gradient(180deg,#081226,#091a2b);
+    padding:8px;
+    border-radius:10px;
+    display:grid;
+    grid-template-columns: repeat(10,44px);
+    gap:4px;
+    justify-content:center;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
+    margin-bottom:12px;
+  }
+  .cell{
+    width:44px;height:44px;border-radius:8px;
+    background:var(--cell-empty);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:20px;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,0.6);
+    transition:background 0.12s, transform 0.08s;
+  }
+  .cell.empty{ background:#0f1724; color:transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02) }
+  .cell.a{ background:var(--a-color); }
+  .cell.e{ background:var(--e-color); }
+  .cell.d{ background:var(--d-color); }
+
+  .controls{ display:flex; gap:10px; align-items:center; justify-content:center; margin-top:6px; }
+  button{
+    background:var(--accent); color:#041423; border:none; padding:10px 14px; border-radius:8px;
+    cursor:pointer; font-weight:700;
+  }
+  .arrow{
+    width:54px;height:44px;background:#334155;color:#fff;border-radius:8px;border:none; font-weight:800;
+  }
+
+  .right{
+    width:260px; display:flex; flex-direction:column; gap:12px;
+  }
+  .info{
+    background:linear-gradient(180deg,#071728,#061425);
+    border-radius:10px;padding:12px;font-size:13px;color:#c6dce7;
+  }
+  .small{ font-size:12px;color:#9fb7c7 }
+
+  footer{ margin-top:8px; font-size:12px; color:#7fa0b8; text-align:center }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel left">
+      <h1>💙 AED×テトリス風ゲーム 💚</h1>
+      <div class="subtitle">A・E・D を揃えて AED を完成させよう！（縦横どちらも対応）</div>
+
+      <div style="width:100%; display:flex; justify-content:center;">
+        <div style="width:fit-content;">
+          <div class="status" style="width:100%;">
+            <div class="score-box">
+              <div class="score" id="score">0</div>
+              <div class="score-label">スコア</div>
+            </div>
+
+            <div class="next-box">
+              <div class="next-label">NEXT</div>
+              <div id="nextLetter">?</div>
+            </div>
+
+            <div class="hs-box">
+              <div style="display:flex;align-items:center;">
+                <div class="hs-label">ハイスコア</div>
+                <div class="small-chi">科</div>
+              </div>
+              <div class="highscore" id="highscore">0</div>
+            </div>
+          </div>
+
+          <div id="board" class="board" aria-hidden="false"></div>
+
+          <div class="controls">
+            <button id="startBtn">▶️ スタート</button>
+            <button class="arrow" id="leftBtn">←</button>
+            <button class="arrow" id="downBtn">↓</button>
+            <button class="arrow" id="rightBtn">→</button>
+          </div>
+
+          <div style="display:flex; justify-content:center; margin-top:8px;">
+            <div id="combo" class="small" style="display:none;color:#facc15;font-weight:800;"></div>
+          </div>
+        </div>
+      </div>
+
+      <footer>操作：矢印キー / 下は加速（ボタンでも可）</footer>
+    </div>
+
+    <div class="panel right">
+      <div class="info">
+        <strong>ルール</strong>
+        <ul style="margin-top:8px; margin-left:16px; color:#bcd7e2;">
+          <li>A・E・D の3文字が <strong>横または縦</strong> に <strong>A→E→D</strong> または <strong>D→E→A</strong> の順で並ぶと消える。</li>
+          <li>消えたら上のブロックは下へ詰められる（重力）。</li>
+          <li>フィールドは <strong>8行 × 10列</strong>。</li>
+        </ul>
+      </div>
+
+      <div class="info">
+        <strong>設定</strong>
+        <p style="margin-top:8px" class="small">連鎖でコンボボーナス。ハイスコアはブラウザに保存されます。</p>
+      </div>
+
+      <div class="info small" id="debugArea" style="min-height:72px;"></div>
+    </div>
+  </div>
+
+<script>
+/* ----- 設定 ----- */
+const ROWS = 8;
+const COLS = 10;
+const START_COL = Math.floor(COLS/2) - 1; // 初期X位置
+const DROP_INTERVAL = 700; // ms
+
+/* ----- DOM参照 ----- */
+const boardEl = document.getElementById('board');
+const scoreEl = document.getElementById('score');
+const nextEl = document.getElementById('nextLetter');
+const startBtn = document.getElementById('startBtn');
+const leftBtn = document.getElementById('leftBtn');
+const rightBtn = document.getElementById('rightBtn');
+const downBtn = document.getElementById('downBtn');
+const comboEl = document.getElementById('combo');
+const highscoreEl = document.getElementById('highscore');
+const debugArea = document.getElementById('debugArea');
+
+/* ----- ゲーム状態 ----- */
+let cells = []; // DOM要素配列
+let board = []; // 2D配列 [r][c] null or 'A'/'E'/'D'
+let current = null; // { letter, r, c }
+let nextLetter = null;
+let score = 0;
+let combo = 0;
+let intervalId = null;
+let gameStarted = false;
+
+/* ----- 色対応 ----- */
+const COLORS = { A: 'a', E: 'e', D: 'd' };
+
+/* ----- 初期化UI ----- */
+function buildGrid(){
+  boardEl.innerHTML = '';
+  cells = [];
+  board = Array.from({length: ROWS}, ()=> Array(COLS).fill(null));
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const div = document.createElement('div');
+      div.className = 'cell empty';
+      boardEl.appendChild(div);
+      cells.push(div);
+    }
+  }
+}
+function getCellEl(r,c){ return cells[r*COLS + c]; }
+
+/* ----- ユーティリティ ----- */
+function randomLetter(){ const arr=['A','E','D']; return arr[Math.floor(Math.random()*3)]; }
+function setCell(r,c,val){
+  const el = getCellEl(r,c);
+  if(!val){ el.className = 'cell empty'; el.textContent=''; return; }
+  el.className = 'cell ' + (COLORS[val]||'');
+  el.textContent = val;
+}
+function renderAll(){
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      setCell(r,c, board[r][c]);
+    }
+  }
+  // current piece drawn on top (if in play)
+  if(current){
+    setCell(current.r, current.c, current.letter);
+  }
+  scoreEl.textContent = score;
+  const hs = localStorage.getItem('aed_highscore') || 0;
+  highscoreEl.textContent = hs;
+}
+
+/* ----- スポーン / NEXT ----- */
+function spawn(){
+  // current の確定は nextLetterが先に決まっている前提
+  current = { letter: nextLetter || randomLetter(), r:0, c: START_COL };
+  nextLetter = randomLetter();
+  nextEl.textContent = nextLetter;
+  // 初期位置が埋まっていたらゲームオーバー
+  if(board[0][current.c]){
+    endGame();
+    return false;
+  }
+  return true;
+}
+
+/* ----- 移動判定 ----- */
+function canMove(r,c){
+  if(r<0 || c<0 || c>=COLS || r>=ROWS) return false;
+  return board[r][c] === null;
+}
+function tryMove(dr, dc){
+  if(!current) return;
+  const nr = current.r + dr;
+  const nc = current.c + dc;
+  if(nr<0 || nr>=ROWS || nc<0 || nc>=COLS) return false;
+  if(board[nr][nc]) return false;
+  // erase current cell then move
+  // note: board cell for current isn't filled yet (only drawn), so just update r/c
+  current.r = nr; current.c = nc;
+  renderAll();
+  return true;
+}
+
+/* ----- 固定＆チェック処理 ----- */
+function lockPiece(){
+  if(!current) return;
+  // 固定
+  board[current.r][current.c] = current.letter;
+  current = null;
+  // チェック → 消去 → 落下（詰める）
+  const cleared = checkAndClear(); // returns number of cleared sets
+  if(cleared>0){
+    combo++;
+    score += cleared * 100 * combo;
+    comboEl.style.display = 'block';
+    comboEl.textContent = `COMBO x${combo}`;
+  } else {
+    combo = 0;
+    comboEl.style.display = 'none';
+  }
+  // 落下（重力：各列を下に詰める）
+  applyGravity();
+  renderAll();
+}
+
+/* ----- 横・縦の部分一致で AED / DEA を消す ----- */
+function checkAndClear(){
+  let clearedSets = 0;
+  // mark array for deletion
+  const toClear = Array.from({length: ROWS}, ()=> Array(COLS).fill(false));
+
+  // 横チェック：各行 r, start c from 0..COLS-3
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<=COLS-3;c++){
+      const a = board[r][c] || '';
+      const b = board[r][c+1] || '';
+      const d = board[r][c+2] || '';
+      const w = a + b + d;
+      if(w === 'AED' || w === 'DEA'){
+        toClear[r][c] = toClear[r][c+1] = toClear[r][c+2] = true;
+      }
+    }
+  }
+
+  // 縦チェック：各列 c, start r from 0..ROWS-3
+  for(let c=0;c<COLS;c++){
+    for(let r=0;r<=ROWS-3;r++){
+      const a = board[r][c] || '';
+      const b = board[r+1][c] || '';
+      const d = board[r+2][c] || '';
+      const w = a + b + d;
+      if(w === 'AED' || w === 'DEA'){
+        toClear[r][c] = toClear[r+1][c] = toClear[r+2][c] = true;
+      }
+    }
+  }
+
+  // apply clear and count distinct 3-sets (we'll count number of cleared groups by counting how many 3-cell sets were marked)
+  // Simpler: count distinct connected cleared cells per found triple earlier: but we can just count how many true cells and divide by 3 for approximate sets.
+  let trueCount = 0;
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      if(toClear[r][c]) trueCount++;
+    }
+  }
+  if(trueCount === 0) return 0;
+
+  // Clear cells
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      if(toClear[r][c]){
+        board[r][c] = null;
+      }
+    }
+  }
+
+  // approximate cleared sets = Math.max(1, Math.round(trueCount / 3))
+  clearedSets = Math.max(1, Math.round(trueCount / 3));
+  return clearedSets;
+}
+
+/* ----- 重力（列ごとに下へ詰める） ----- */
+function applyGravity(){
+  for(let c=0;c<COLS;c++){
+    const stack = [];
+    // collect from bottom to top
+    for(let r=ROWS-1;r>=0;r--){
+      if(board[r][c]) stack.push(board[r][c]);
+      board[r][c] = null;
+    }
+    // put back from bottom
+    let r = ROWS-1;
+    for(const v of stack){
+      board[r][c] = v;
+      r--;
+    }
+  }
+}
+
+/* ----- 自動落下ループ ----- */
+function startLoop(){
+  if(intervalId) clearInterval(intervalId);
+  intervalId = setInterval(()=>{
+    if(!current){
+      const ok = spawn();
+      if(!ok) return;
+      renderAll();
+      return;
+    }
+    // try move down
+    const nr = current.r + 1;
+    if(nr >= ROWS || board[nr][current.c]){
+      // can't move, lock
+      lockPiece();
+      // spawn next
+      const ok = spawn();
+      if(!ok) return;
+      renderAll();
+    } else {
+      current.r++;
+      renderAll();
+    }
+  }, DROP_INTERVAL);
+}
+
+/* ----- スタート／リセット／エンド ----- */
+function startGame(){
+  // reset
+  buildGrid();
+  score = 0;
+  combo = 0;
+  current = null;
+  nextLetter = randomLetter();
+  nextEl.textContent = nextLetter;
+  gameStarted = true;
+  scoreEl.textContent = score;
+  comboEl.style.display = 'none';
+  startBtn.textContent = '🔄 リスタート';
+  // spawn first
+  spawn();
+  renderAll();
+  startLoop();
+}
+
+function endGame(){
+  gameStarted = false;
+  if(intervalId) clearInterval(intervalId);
+  // update highscore
+  const hs = Number(localStorage.getItem('aed_highscore') || 0);
+  if(score > hs){
+    localStorage.setItem('aed_highscore', score);
+    highscoreEl.textContent = score;
+  }
+  debugArea.textContent = 'ゲームオーバー';
+  startBtn.textContent = '▶️ スタート';
+}
+
+/* ----- 入力イベント ----- */
+document.addEventListener('keydown', (e)=>{
+  if(!gameStarted) return;
+  if(!current) return;
+  if(e.key === 'ArrowLeft'){ tryMove(0,-1); }
+  if(e.key === 'ArrowRight'){ tryMove(0,1); }
+  if(e.key === 'ArrowDown'){ // accelerate: move down once
+    const nr = current.r +1;
+    if(nr >= ROWS || board[nr][current.c]) {
+      lockPiece();
+      spawn();
+    } else { current.r++; renderAll(); }
+  }
+});
+
+leftBtn.addEventListener('click', ()=>{ if(gameStarted && current) tryMove(0,-1); });
+rightBtn.addEventListener('click', ()=>{ if(gameStarted && current) tryMove(0,1); });
+downBtn.addEventListener('click', ()=>{ if(gameStarted && current){
+  const nr = current.r +1;
+  if(nr >= ROWS || board[nr][current.c]) { lockPiece(); spawn(); } else { current.r++; renderAll(); }
+}});
+
+startBtn.addEventListener('click', ()=>{ if(gameStarted){ // restart
+  if(intervalId) clearInterval(intervalId);
+  buildGrid();
+  score = 0; combo = 0; current = null; nextLetter = randomLetter();
+  nextEl.textContent = nextLetter;
+  scoreEl.textContent = '0';
+  startLoop();
+} else { startGame(); } });
+
+/* ----- 初回表示 / 高スコア読み込み ----- */
+(function init(){
+  buildGrid();
+  const hs = Number(localStorage.getItem('aed_highscore') || 0);
+  highscoreEl.textContent = hs;
+  nextEl.textContent = '?';
+  debugArea.textContent = 'スタートを押して下さい';
+  renderAll();
+})();
+</script>
+</body>
+</html>
